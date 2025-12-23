@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="lv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Mīkla — mājaslapa</title>
+  <style>
+    :root{
+      --bg:#f3ead6; /* bēša */
+      --card:#ffd9b3; /* viegli oranžs */
+      --accent:#ffb366;
+      --text:#222;
+    }
+    html,body{height:100%;}
+    body{
+      margin:0;
+      font-family:system-ui,Segoe UI,Roboto,Arial;
+      background:var(--bg);
+      color:var(--text);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+    }
+    .board{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:20px;
+      max-width:1100px;
+      width:100%;
+    }
+    .card{
+      background:var(--card);
+      border-radius:20px;
+      padding:22px;
+      min-height:220px;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      box-shadow:0 6px 14px rgba(0,0,0,0.06);
+      position:relative;
+    }
+    .card h3{
+      margin:0 0 12px 0;
+      text-transform:capitalize;
+      font-size:18px;
+      text-align:center;
+    }
+    .display{
+      min-height:30px;
+      text-align:center;
+      font-weight:600;
+      margin-bottom:8px;
+      color: #d35400;
+      word-break: break-all;
+    }
+    .controls{display:flex;gap:8px;align-items:center}
+    input[type=text]{padding:10px 12px;border-radius:8px;border:1px solid rgba(0,0,0,0.12);width:220px;font-size:14px}
+    button{padding:8px 10px;border-radius:8px;border:none;background:var(--accent);color:#222;cursor:pointer}
+    button:hover{background:#ffa347}
+    .small-btn{position:absolute;top:12px;right:12px;padding:6px 8px;border-radius:8px;font-size:12px}
+    .message{color:#a00;margin-top:8px;font-size:14px;min-height:20px;text-align:center}
+    .hint{margin-top:8px;background:rgba(255,255,255,0.6);padding:8px;border-radius:8px;font-size:13px; border: 1px dashed #e67e22}
+    @media (max-width:900px){
+      .board{grid-template-columns:repeat(2,1fr)}
+      input[type=text]{width:160px}
+    }
+    @media (max-width:560px){
+      .board{grid-template-columns:1fr}
+      input[type=text]{width:100%}
+    }
+  </style>
+</head>
+<body>
+  <div class="board" id="board"></div>
+
+  <script>
+    const cardsData = [
+      {
+        name: 'Pirmais', 
+        answer: 'mājaslapa', 
+        padoms: 'Nobīde ir trīs burti paņem jebkuru alfabēta burtu un paliec to par 3 burtiem uz priekšu.', 
+        after3: 'nobīde ir 3'
+      },
+      {
+        name: 'Otrais', 
+        answer: 'ir', 
+        padoms: 'apgiez alfabētu un uzliec to virs cita alfabēta skaties kāds burt ir pretī kādam burtam.', 
+        after3: 'A ir Ž, Ā ir Z, B ir V'
+      },
+      {
+        name: 'Trešais', 
+        answer: 'https://deivs21.github.io/apsveikums3/', 
+        padoms: 'Tev ir jāņem burts no ārējā apļa un jāskatās kāds burts ir pretī un tad jādara tas vel dažas reizes un jāskatās vai veidojas vārds, ja nevaidojas tad pagriez apli un skaties izdari iepriekšējos soļus atkal un skaties vai veidojas vārds.', 
+        after3: '4'
+      }
+    ];
+
+    const board = document.getElementById('board');
+
+    cardsData.forEach((c, idx) => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <button type="button" class="small-btn">Padoms</button>
+        <h3>${c.name}</h3>
+        <div class="display" id="disp-${idx}"></div>
+        <div class="controls">
+          <input type="text" id="inp-${idx}" placeholder="Ieraksti atbildi">
+          <button type="button" id="btn-${idx}">Iesniegt</button>
+        </div>
+        <div class="message" id="msg-${idx}"></div>
+        <div class="hint" id="hint-${idx}" style="display:none"></div>
+      `;
+      board.appendChild(card);
+
+      const input = card.querySelector(`#inp-${idx}`);
+      const btn = card.querySelector(`#btn-${idx}`);
+      const disp = card.querySelector(`#disp-${idx}`);
+      const msg = card.querySelector(`#msg-${idx}`);
+      const hint = card.querySelector(`#hint-${idx}`);
+      const padBtn = card.querySelector('.small-btn');
+
+      let attempts = 0;
+      let shownAfter3 = false;
+
+      function normalizeAnswer(a){
+        return a.trim().replace(/\/+$/,'').toLowerCase();
+      }
+
+      function checkAnswer(){
+        const val = input.value;
+        if(!val) return;
+        
+        const user = normalizeAnswer(val);
+        const correct = normalizeAnswer(c.answer);
+
+        if(user === correct){
+          disp.textContent = "✓ " + val;
+          msg.textContent = 'Pareizi!';
+          msg.style.color = 'green';
+          input.disabled = true;
+          btn.disabled = true;
+          checkAllDone();
+        } else {
+          attempts++;
+          msg.textContent = 'Nepareizi, mēģini vēlreiz.';
+          msg.style.color = '#a00';
+          if(attempts >= 3 && !shownAfter3){
+            hint.style.display = 'block';
+            hint.textContent = c.after3;
+            shownAfter3 = true;
+          }
+        }
+      }
+
+      btn.addEventListener('click', checkAnswer);
+      input.addEventListener('keydown', (e)=>{ if(e.key === 'Enter') checkAnswer(); });
+
+      padBtn.addEventListener('click', ()=>{
+        hint.style.display = hint.style.display === 'none' ? 'block' : 'none';
+        hint.textContent = c.padoms;
+      });
+    });
+
+    function checkAllDone() {
+      const displays = document.querySelectorAll('.display');
+      const allCorrect = Array.from(displays).every(d => d.textContent.includes('✓'));
+      if(allCorrect) {
+          setTimeout(() => {
+              window.location.href = "https://deivs21.github.io/apsveikums3/";
+          }, 1500);
+      }
+    }
+  </script>
+</body>
+</html>
